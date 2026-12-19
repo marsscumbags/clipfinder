@@ -1,5 +1,11 @@
 # ClipFinder Changelog
 
+## v1.4.0.8 — December 2026
+
+### 🐛 Bug Fixes
+- **Kick clip downloads** failed with `HTTP 500, 500`: `kick.com/api/v2/clips/<id>[/play]` now answers "Server Error". `_kick_resolve_clip` uses `web.kick.com/api/v1/clips/<id>` first (`data.playback_url` HLS, channel, title, duration) with the v2 endpoints as fallback. Verified with a real clip through the Downloader queue (180 s, named "<channel> - <title>").
+- **Kick channel clip list** (Browse channels) was empty: `kick.com/api/v2/channels/<slug>/clips?sort=date` returns no clips. `kick_list_clips` now resolves the channel id and pages `web.kick.com/api/v1/channels/<id>/clips` (20 per page, `cursor`), falling back to the v2 list.
+
 ## v1.4.0.7 — November 2026
 
 ### ✨ New

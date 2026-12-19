@@ -6,7 +6,7 @@ When running as EXE: the app launches immediately.
 Use Settings → Update Modules to install AI/transcription packages.
 """
 
-APP_VERSION = "1.4.0.7"
+APP_VERSION = "1.4.0.8"
 
 import subprocess
 import sys
@@ -4617,6 +4617,20 @@ def kick_resolve(url, token=None, log=None):
 
 def _kick_resolve_clip(clip_id, token, log):
     codes = []
+    # Current API (Dec 2026): {"data": {..., "playback_url": ".../master.m3u8", "channel": {...}, "title", "duration"}}.
+    # The older kick.com/api/v2/clips/<id>[/play] now answers HTTP 500 "Server Error"; kept below as a fallback.
+    try:
+        st, d = _kick_json(f'https://web.kick.com/api/v1/clips/{clip_id}', token)
+        codes.append(str(st))
+        clip = d.get('data') if isinstance(d, dict) and isinstance(d.get('data'), dict) else {}
+        stream = clip.get('playback_url') or clip.get('clip_url') or clip.get('video_url')
+        if st == 200 and stream:
+            ch = clip.get('channel') or {}
+            return {'kind': 'clip', 'id': clip_id, 'stream_url': stream, 'title': clip.get('title'),
+                    'channel': ch.get('slug') or ch.get('username'), 'duration': clip.get('duration'),
+                    'is_live': False, 'expires': None}
+    except Exception as e:
+        codes.append(f'error {str(e)[:50]}')
     for ep in (f'https://kick.com/api/v2/clips/{clip_id}/play', f'https://kick.com/api/v2/clips/{clip_id}'):
         try:
             st, d = _kick_json(ep, token)
@@ -4760,6 +4774,43 @@ def kick_list_vods(slug, token=None):
 
 def kick_list_clips(slug, token=None, limit=40):
     """A channel's clips (newest first) in the same dict shape as kick_list_vods."""
+    # Current API: web.kick.com/api/v1/channels/<numeric id>/clips, 20 per page, paged with "cursor".
+    # (kick.com/api/v2/channels/<slug>/clips?sort=date now returns an empty list.)
+    try:
+        st0, ch = _kick_json(f'https://kick.com/api/v2/channels/{slug}', token)
+        if st0 == 404:
+            raise KickError(f'Kick channel "{slug}" was not found.')
+        chan_id = ch.get('id') if isinstance(ch, dict) else None
+        if chan_id:
+            out, cursor = [], None
+            for _page in range(max(1, (limit + 19) // 20)):
+                q = f'https://web.kick.com/api/v1/channels/{chan_id}/clips?sort=date&time=all'
+                if cursor:
+                    q += '&cursor=' + __import__('urllib.parse', fromlist=['quote']).quote(cursor)
+                st1, d1 = _kick_json(q, token)
+                data = d1.get('data') if isinstance(d1, dict) and isinstance(d1.get('data'), dict) else None
+                if st1 != 200 or data is None:
+                    break
+                for c in (data.get('clips') or []):
+                    cid = c.get('id')
+                    if not cid:
+                        continue
+                    out.append({'id': cid, 'url': f'https://kick.com/{slug}/clips/{cid}',
+                                'title': c.get('title') or 'Untitled clip', 'duration': _kick_secs(c.get('duration')),
+                                'created': (c.get('created_at') or '')[:10],
+                                'views': int(c.get('views_count') or c.get('views') or 0),
+                                'thumb': c.get('thumbnail_url') or '', 'is_live': False})
+                    if len(out) >= limit:
+                        return out
+                cursor = data.get('cursor')
+                if not cursor:
+                    break
+            if out:
+                return out
+    except KickError:
+        raise
+    except Exception:
+        pass
     st, d = _kick_json(f'https://kick.com/api/v2/channels/{slug}/clips?cursor=0&sort=date&time=all', token)
     if st == 404:
         raise KickError(f'Kick channel "{slug}" was not found.')
