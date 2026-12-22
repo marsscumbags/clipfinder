@@ -9,12 +9,13 @@ dist = Path(sys.argv[1]).resolve()
 bundle = Path(sys.argv[2]).resolve()
 probe = """
 import runpy, sys, pathlib
-base = pathlib.Path(sys.argv[1])
+base = pathlib.Path(sys.argv[1]).resolve()  # Windows TEMP can use an 8.3 alias
 sys.path.insert(0,sys.argv[2])
 app = runpy.run_path(str(base/'clipfinder.py'),run_name='smoke')
 import premium_ai, story_edit, thumbnail_maker
 for mod in [premium_ai,story_edit,thumbnail_maker]:
-    assert pathlib.Path(mod.__file__).resolve().is_relative_to(base), mod.__file__
+    expected = base if base.name == 'installer' else base/'ClipFinder'/'features'/sys.argv[3]
+    assert pathlib.Path(mod.__file__).parent.samefile(expected), mod.__file__
 assert app['APP_VERSION'] == sys.argv[3]
 assert app['TUTORIAL_STEPS'] and app['App'] and story_edit.TikTokReview and premium_ai.Engine
 print('Startup imports OK',app['APP_VERSION'],base)
