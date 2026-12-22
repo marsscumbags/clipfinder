@@ -1,204 +1,101 @@
 <div align="center">
 
-<img src="assets/clipfinder_logo_512.png" width="120" alt="ClipFinder Logo"/>
+<img src="assets/clipfinder_logo_512.png" width="100" alt="ClipFinder logo"/>
 
 # ClipFinder
-### AI-Powered Clip Extractor & Social Media Engine
-#### by [@MarsScumbags](https://linktr.ee/marsscumbags)
+
+**Turn a stream into a set of clips, captions and social posts on Windows.**
 
 [![Version](https://img.shields.io/badge/version-1.5.0.0-orange)](https://github.com/marsscumbags/clipfinder/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](https://github.com/marsscumbags/clipfinder/releases)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-**Go from raw VOD to viral clip to posted content — without leaving the app.**
-
-[⬇ Download](https://github.com/marsscumbags/clipfinder/releases/latest) · [🐛 Report Bug](https://github.com/marsscumbags/clipfinder/issues) · [Follow @MarsScumbags](https://linktr.ee/marsscumbags)
+[Download the latest Windows installer](https://github.com/marsscumbags/clipfinder/releases/latest) · [First launch](#first-launch) · [What's new](RELEASE_NOTES_v1.5.0.0.md) · [Report a bug](https://github.com/marsscumbags/clipfinder/issues)
 
 </div>
 
----
+## Start with a link or a video
 
-## What is ClipFinder?
+Have a long VOD? **Clip Finder** uses the transcript to suggest highlights. Already know which moment you want? Go straight to **Story Edit**. Arrange clips, follow a speaker, choose a still and export both a square and a vertical edit from the same cuts.
 
-ClipFinder is a Windows desktop app that uses AI to find, cut, process, and post viral moments from streaming VODs. It handles the entire workflow — from raw Twitch/Kick/YouTube VOD to ready-to-post social content — in one place.
+![Story Edit showing two clips in playback order, a matching streamer banner and both export sizes](assets/screenshots/story-edit.png)
 
-Built by a drama content creator, for drama content creators.
+## First launch
 
----
+1. Open [Releases](https://github.com/marsscumbags/clipfinder/releases/latest), download **ClipFinder-Setup.exe** and run it on Windows 10 or 11. The separate Python update file is for the built-in updater.
+2. Decide whether you want cloud AI or local editing. **AI clip finding needs a provider key.** Local Whisper transcription and basic editing work without one.
+3. Choose a destination folder. The first use of transcription or music removal may download models and additional tools. Allow space for those files, the source footage and your exports.
 
-## Screenshots
+| What you want to do | How to set it up |
+|---|---|
+| Find highlights and plan edits using sampled video frames | [Create a Gemini key](https://aistudio.google.com/apikey). In **Settings → AI Provider API Keys**, paste it into **Gemini**, then choose **Save & Apply**. |
+| Use another provider for Clip Finder | Choose [Groq](https://console.groq.com/keys) or [OpenRouter](https://openrouter.ai/keys) and save the key in its matching row. Quotas and model availability vary. |
+| Use OpenAI, Claude or both | In **Settings → Premium AI**, enter the corresponding API keys, choose the provider and click **Save AI settings**. Use **Test access** to check the connection. In combined mode, OpenAI drafts and Claude reviews. |
+| Edit locally without a key | Choose **Try Story Edit** in the guide or select **Whisper only** in Story Edit. For a simple trim without branding, turn off **Clipping mode**. |
 
-<table>
-  <tr>
-    <td align="center"><img src="assets/screenshot_1_clipfinder.png" width="400" alt="Clip Finder"/><br/><sub><b>Clip Finder</b></sub></td>
-    <td align="center"><img src="assets/screenshot_2_clipfinder.png" width="400" alt="Transcript"/><br/><sub><b>Transcript</b></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="assets/screenshot_3_clipfinder.png" width="400" alt="Post Studio"/><br/><sub><b>Post Studio</b></sub></td>
-    <td align="center"><img src="assets/screenshot_4_clipfinder.png" width="400" alt="Settings"/><br/><sub><b>Settings</b></sub></td>
-  </tr>
-</table>
+Cloud features can send transcripts and sampled frames to your selected providers. Review provider pricing before enabling automatic processing. [OpenAI API usage is billed separately from ChatGPT](https://help.openai.com/en/articles/8156019-how-can-i-move-my-chatgpt-subscription-to-the-api). Keep keys, exported key files and cookies private.
 
----
+<details>
+<summary>Show the first-launch guide</summary>
 
-## ✂ Clip Finder
+Reopen it anytime with **How to use** in the top bar.
 
-The core feature. Point it at a VOD URL or local file and it finds the best clips automatically.
+![First launch with the Get Gemini key, Open Settings and Try Story Edit buttons](assets/screenshots/first-run.png)
 
-- **AI clip detection** — finds the most viral/interesting moments using AI transcript analysis
-- **Supports Twitch, Kick, YouTube, and local video files**
-- **Vision Mode** — optionally excludes gambling/casino segments automatically using image detection
-- **Smart transcription** — uses whisper.cpp with GPU acceleration (CUDA/ROCm/Vulkan) or falls back to CPU
-- **Configurable clip length** — set min/max duration per clip
-- **Batch export** — process multiple clips at once
-- **Load into other tabs** — one click to send any clip to Censor, Music Removal, or Post Studio
+</details>
 
----
+## Download and edit in one pass
 
-## 🚀 Post Studio
+Paste links into **Downloader**, one per line. Pick a save folder, check **Run Story Edit**, choose your formats and click **Download All**. To review the files first, use **Open in Story Edit** instead.
 
-Generate algo-optimized social posts from any clip transcript in seconds. Every post is grounded in what was actually said — no hallucinations, no generic AI slop.
+For Kick clips, ClipFinder attempts to match the channel with a banner. Add a PNG named after the channel to your banner folder, for example `iceposeidon.png`. Check the selected banner before running an unattended batch. If the match is missing, open Story Edit and choose the streamer manually.
 
-### Platforms
-| Platform | What it does |
-|----------|-------------|
-| **𝕏 Twitter** | Reply-bait question, handle in sentence, positive tone, 1 hashtag, 280 chars |
-| **🎵 TikTok** | SEO search phrase first, save-bait CTA, niche hashtags, no hooks |
-| **📸 Instagram** | DM-bait mandatory, save-bait mandatory, handle woven into sentence |
-| **▶ YT Shorts** | Keyword-first title, 3 hashtags, semantically aligned |
-| **▶ YouTube** | Full title + description + 10 tags, channel plug |
+![Downloader with Run Story Edit enabled, both layouts selected and optional preview](assets/screenshots/downloader.png)
 
-### Features
-- **Handle memory** — type a name once, handles auto-save and auto-fill forever
-- **Auto handle lookup** — Gemini looks up handles automatically if not saved
-- **🔄 Regen per platform** — not happy with Instagram? Regenerate just that one
-- **Spice toggles** — 🔥 Drama · 📰 Breaking · 🤯 Exaggerate · 🎣 Clickbait
-- **Auto-expanding output boxes** — no scrolling, boxes grow to fit content
+## Make the edit
 
-### 🏆 Algo Score System
-Every generated post gets scored **1–10** after generation, based on the actual 2026 platform algorithm weights:
-- 🟢 **8-10** — solid, post it now
-- 🟡 **5-7** — decent, maybe regen
-- 🔴 **1-4** — needs work, hit regen
+- **For a VOD**, choose **Clip Finder**, add a local file or link, and optionally describe the moment you want. Try “Find the reaction after the final round.” Click **Find Clips** and review the suggestions before exporting.
+- **For a story in several parts**, use **Add clips**. The top item plays first. Move clips up or down and enable **Remove matching overlap** if consecutive recordings repeat footage. In Downloader, use the stitch option for three or more clips from one channel.
+- **For branding**, select a banner folder and streamer. Type your handle, choose a logo image or turn the logo off.
+- **For a plain video**, turn off Clipping mode. Choose landscape or vertical, then select automatic cuts, captions and post descriptions as needed.
+- **For audio**, open Music settings or Censor settings. Both tools are optional in either mode. Check the finished audio before publishing.
 
-Hover any score badge to see *exactly* why it scored that way. Built from the open-source xAI algorithm repo and 2026 research across all platforms.
+| Export | Size | Layout |
+|---|---|---|
+| Instagram square | 1080 × 1080 | Video above a still or custom panel |
+| TikTok · Regular IRL | 1080 × 1920 | Speaker-focused video above a still |
+| TikTok · Video/Game Chat | 1080 × 1920 | Left and right halves stacked vertically |
+| TikTok · Gameplay | 1080 × 1920 | Webcam above the full game with a banner between them |
+| TikTok · Auto switch | 1080 × 1920 | Switches between stacked and IRL layouts as the scene changes |
 
-### 2026 Algo Rules Baked In
-**X/Twitter** — Reply chains score 150x a single like per the xAI algorithm. Grok actively penalizes negative tone. Zero links, 1 hashtag, reply-bait question mandatory.
+**Preview before export** opens a 15 fps preview. On IRL footage, click a person in the source to hold focus until the next change or cut. Right-click to pick and frame a still. Reset focus or restore the still if needed. **Export now** approves the edit. Leave preview off for unattended exports.
 
-**TikTok** — Keyword-optimized captions can push search traffic from 5% to 40% of views. No hooks in caption. Save-bait CTA required.
+## Write posts and make thumbnails
 
-**Instagram** — 694,000 Reels are shared via DM every minute — DM-bait is the #1 algo signal. Save-bait mandatory. 3-5 mid-tier hashtags only.
+**Post Studio** turns a transcript or a description into editable drafts for TikTok, Instagram, YouTube Shorts and X. Use its **Transcript** tab to transcribe a video, then check names and quotes before copying your drafts. The screenshot shows example copy.
 
-**YouTube** — Title keyword-first, all elements semantically aligned per the Gemini update (January 2026).
+![Post Studio with a sample bowling clip and editable social drafts](assets/screenshots/post-studio.png)
 
-### Smart Key Rotation
-- **Groq primary** for generation — 334 tokens/sec, 32k output, never truncates
-- **Gemini reserved** for transcription so it's never rate limited during generation
-- **OpenRouter** as backup
-- Multiple keys per provider rotate automatically — more keys = faster generation
+**Photo Studio** combines Thumbnail Generator, Thumbnails and Studio. Choose one to four images, pick a layout and enter a headline. Save a 1280 × 720 thumbnail or send a lower panel to Story Edit.
+
+<details>
+<summary>See Clip Finder and Photo Studio</summary>
+
+![Clip Finder with a local video selected](assets/screenshots/clip-finder.png)
+
+![Photo Studio with local thumbnail controls](assets/screenshots/photo-studio.png)
+
+</details>
+
+## Help and updates
+
+- **Missing banner?** Open the banner folder in Story Edit and check the channel name. Turn off Clipping mode for an unbranded export.
+- **Wrong speaker or webcam?** Check the TikTok preview for IRL clips. In Gameplay Mode, use **Webcam area** to draw the camera rectangle if detection misses it.
+- **Missing components?** Open Settings to check installed packages and updates. A GPU is optional. Larger Whisper models require more memory.
+- **Updating an older installation?** Use the in-app updater or run the latest Windows installer. See the [changelog](CHANGELOG.md) and [build instructions](tools/README.md).
 
 ---
 
-## 📝 Transcript
-
-- **Full transcript view** with timestamps from any clip
-- **One click** to push transcript to Post Studio
-- **Transcribe any video** right in the tab — load and go
-- Uses whisper.cpp GPU by default, falls back to faster-whisper → openai-whisper
-
----
-
-## ⬇ Downloader
-
-Download clips from any platform directly in the app.
-
-- **Supports Twitch, Kick, YouTube, Twitter/X, TikTok, Instagram**
-- **Queue multiple downloads** — paste URLs one per line
-- **Auto cookie support** — drops a cookies.txt for authenticated downloads
-- **Duplicate handling** — same-named clips get `(1)`, `(2)` suffixes automatically, never silently fails
-- **Gallery-dl fallback** for platforms that need it
-
----
-
-## 🖼 Thumbnails
-
-- Generate custom thumbnails for clips using AI image generation
-- Multiple aspect ratios (16:9, 9:16, 1:1)
-- Batch thumbnail creation
-
----
-
-## 🔬 Studio
-
-Clip management and enhancement tools.
-
-- **Duplicate Finder** — scans a folder for duplicate/similar images and moves them to `/duplicates`
-- **Sensitivity control** — Exact only, Similar, or Very similar matching
-- **AI Upscaler** — Real-ESRGAN upscaling, runs fully locally after first install
-- **Scale options** — 2x, 3x, or 4x upscale
-- **Batch input** — load up to 5 images at once
-
----
-
-## 🔇 Censor
-
-AI-powered automatic profanity censoring.
-
-- **Automatic word detection** — transcribes and finds profanity automatically
-- **Custom word list** — add words to censor beyond the defaults
-- **Bleep or mute** — choose your censoring style
-- **Batch processing** — censor multiple files at once
-- **Precise timing** — word-level timestamps for surgical censoring, no over-cutting
-
----
-
-## 🎵 Music Removal
-
-Remove background music while keeping vocals using Demucs AI.
-
-- **HTDemucs model** — Meta's state-of-the-art source separation
-- **Keep vocals only** — or keep other stems too
-- **Batch processing** — queue multiple files
-- **GPU accelerated** where available
-
----
-
-## ⚙ Settings
-
-- **Multi-provider API key management** — Gemini, Groq, OpenRouter, each with multiple keys
-- **Auto-install** — all AI packages install automatically on first launch
-- **whisper.cpp GPU** — install CUDA/ROCm/Vulkan whisper.cpp directly from settings
-- **Whisper model selector** — tiny/base/small/medium/large
-- **Output folder configuration**
-- **Vision Mode** — configure casino/gambling detection reference images
-- **Auto-update** — checks for new versions on launch
-
----
-
-## Setup
-
-1. Download `ClipFinder-Setup.exe` from [Releases](https://github.com/marsscumbags/clipfinder/releases/latest)
-2. Run the installer — torch, faster-whisper, and demucs are **pre-bundled** (no setup wait)
-3. Launch ClipFinder
-4. Go to **Settings** → add API keys:
-   - **[Gemini](https://aistudio.google.com)** (free) — transcription + AI clip detection
-   - **[Groq](https://console.groq.com)** (free) — Post Studio generation
-   - **[OpenRouter](https://openrouter.ai)** (optional) — backup provider
-5. Paste a VOD URL → hit **▶ FIND CLIPS**
-
-> **Note:** Installer is ~2-3GB due to pre-bundled AI models (torch CPU, faster-whisper, demucs). This is a one-time download — no waiting on first launch.
-
----
-
-## Requirements
-
-- **OS:** Windows 10 / 11
-- **RAM:** 8GB+ recommended (16GB for larger models)
-- **GPU:** Optional but recommended for transcription speed (NVIDIA/AMD/Intel)
-- **Disk:** ~3GB for install + space for your clips
-
----
 
 ## Follow MarsScumbags
 
