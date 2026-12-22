@@ -92,14 +92,14 @@ jobs:
           if (-not (Test-Path $notes)) { Fail "$notes is missing - write the release notes before tagging" }
           if ((Get-Content -Raw $notes).Trim().Length -lt 20) { Fail "$notes is empty" }
 
-          foreach ($f in 'ClipFinder.nsi','clipfinder.py','clipfinder.ico','README.md','CHANGELOG.md',
+          foreach ($f in 'ClipFinder.nsi','clipfinder.py','story_edit.py','premium_ai.py','thumbnail_maker.py','clipfinder.ico','README.md','CHANGELOG.md',
                          'requirements.txt','build_installer.bat','setup_embed.py',
                          'tools\smoke_pkgs.py','assets\clipfinder_logo_512.png') {
             if (-not (Test-Path $f)) { Fail "Required file missing: $f" }
           }
 
-          python -m py_compile clipfinder.py
-          if ($LASTEXITCODE -ne 0) { Fail 'clipfinder.py does not compile' }
+          python -m py_compile clipfinder.py story_edit.py premium_ai.py thumbnail_maker.py tools/smoke_app.py
+          if ($LASTEXITCODE -ne 0) { Fail 'App source does not compile' }
 
           $publish = ($isTag -and ($env:DRY_RUN -ne 'true'))
           "VER=$ver","TAG=$tag","NOTES=$notes","PUBLISH=$($publish.ToString().ToLower())" | Add-Content -Path $env:GITHUB_OUTPUT -Encoding ascii
@@ -161,6 +161,16 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & ClipFinder_dist\python\python.exe tools\smoke_pkgs.py ClipFinder_dist requirements.txt
           if ($LASTEXITCODE -ne 0) { throw 'Bundled packages are missing or do not import in the embedded Python' }
+
+      - name: Build backward-compatible update and check both startup paths
+        shell: pwsh
+        env:
+          VER: ${{ steps.version.outputs.VER }}
+        run: |
+          python tools/build_update.py
+          if ($LASTEXITCODE -ne 0) { throw 'Update bundle failed' }
+          & ClipFinder_dist\python\python.exe -B tools/smoke_app.py ClipFinder_dist build/update/clipfinder.py $env:VER
+          if ($LASTEXITCODE -ne 0) { throw 'Embedded startup checks failed' }
 
       - name: Compile NSIS installer
         shell: pwsh
@@ -224,6 +234,8 @@ jobs:
           if ($mb -gt 450) { throw "Installer is $mb MB (> 450 MB): something heavy (torch/models?) was bundled again" }
           $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
           "$hash *ClipFinder-Setup.exe" | Set-Content -Encoding ascii SHA256SUMS
+          $updateHash = (Get-FileHash build/update/clipfinder.py -Algorithm SHA256).Hash.ToLower()
+          "$updateHash *clipfinder.py" | Add-Content -Encoding ascii SHA256SUMS
           "### ClipFinder-Setup.exe`n- version: $($env:VER)`n- size: $mb MB`n- sha256: $hash" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding ascii
 
       - name: Upload installer (dry run only)
@@ -233,6 +245,7 @@ jobs:
           name: ClipFinder-Setup-${{ steps.version.outputs.VER }}
           path: |
             ClipFinder-Setup.exe
+            build/update/clipfinder.py
             SHA256SUMS
             pkgs-freeze.txt
           if-no-files-found: error
@@ -248,6 +261,7 @@ jobs:
           body_path: ${{ steps.version.outputs.NOTES }}
           files: |
             ClipFinder-Setup.exe
+            build/update/clipfinder.py
             SHA256SUMS
           fail_on_unmatched_files: true
           draft: false

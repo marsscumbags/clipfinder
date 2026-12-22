@@ -77,3 +77,4 @@ build_installer.bat                     :: ClipFinder_dist\ with embedded Python
 py -3.12 -m pip install --target ClipFinder_dist\pkgs --only-binary=:all: -r requirements.txt
 makensis ClipFinder.nsi                 :: -> ClipFinder-Setup.exe
 ```
+After editing story_edit.py, premium_ai.py or thumbnail_maker.py, run python tools/build_update.py --sync. Commit the updated module hashes in clipfinder.py with the source changes. CI generates build/update/clipfinder.py for legacy clients and tests it separately from the installer files.

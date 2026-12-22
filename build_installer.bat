@@ -47,6 +47,9 @@ echo     OK
 :: python\pythonw.exe clipfinder.py. The old PyInstaller launcher was flagged by Microsoft Defender.
 echo.
 echo [3/4] Packaging app...
+copy "story_edit.py" "ClipFinder_dist\story_edit.py" >nul || goto :copyfail
+copy "premium_ai.py" "ClipFinder_dist\premium_ai.py" >nul || goto :copyfail
+copy "thumbnail_maker.py" "ClipFinder_dist\thumbnail_maker.py" >nul || goto :copyfail
 copy "clipfinder.py"       "ClipFinder_dist\clipfinder.py"       >nul || goto :copyfail
 if exist "clipfinder.ico"  copy "clipfinder.ico"  "ClipFinder_dist\clipfinder.ico"  >nul
 if exist "preview.webp"    copy "preview.webp"    "ClipFinder_dist\preview.webp"    >nul

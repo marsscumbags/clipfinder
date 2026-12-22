@@ -11,7 +11,7 @@
 ; ============================================================
 
 !define APP_NAME     "ClipFinder"
-!define APP_VERSION "1.4.0.8"
+!define APP_VERSION "1.5.0.0"
 ; No launcher EXE since 1.4.0.2: the PyInstaller --onefile launcher (clipfinder.exe) was quarantined by
 ; Microsoft Defender as "PUA: Settings Modifier" (unsigned self-extracting bootloader that spawns a hidden
 ; python). The shortcuts now start the embedded, PSF-signed pythonw.exe with clipfinder.py directly.
@@ -84,6 +84,9 @@ Section "ClipFinder" SecMain
     SetOutPath "$INSTDIR"
     File "ClipFinder_dist\clipfinder.ico"
     File "ClipFinder_dist\clipfinder.py"
+    File "ClipFinder_dist\story_edit.py"
+    File "ClipFinder_dist\premium_ai.py"
+    File "ClipFinder_dist\thumbnail_maker.py"
     File "ClipFinder_dist\README.md"
     File "ClipFinder_dist\CHANGELOG.md"
     File "ClipFinder_dist\clipfinder_logo_512.png"
@@ -127,6 +130,9 @@ SectionEnd
 Section "Uninstall"
     Delete "$INSTDIR\clipfinder.exe"
     Delete "$INSTDIR\clipfinder.py"
+    Delete "$INSTDIR\story_edit.py"
+    Delete "$INSTDIR\premium_ai.py"
+    Delete "$INSTDIR\thumbnail_maker.py"
     Delete "$INSTDIR\clipfinder_core.py"
     Delete "$INSTDIR\clipfinder.ico"
     Delete "$INSTDIR\README.md"
