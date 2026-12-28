@@ -6,7 +6,7 @@ When running as EXE: the app launches immediately.
 Use Settings → Update Modules to install AI/transcription packages.
 """
 
-APP_VERSION = "1.5.0.0"
+APP_VERSION = "1.5.0.1"
 
 import subprocess
 import sys
@@ -2312,7 +2312,7 @@ EDITOR_ENABLED = False
 # modules before showing any window, including on a single-file rollback.
 _FEATURE_HASHES = {
     'premium_ai': '5e41a87669ae6e183c924fa07689c54a8e665205c37d55c4ece4e4178c610d71',
-    'story_edit': '813cd21e838f3c1a0672c7ecbaf788c35dd2aa7b418fcbf2f2ea44e8cd36cc3d',
+    'story_edit': 'fea4c46b55048dd126a9497b8f8c74eb3eeee6335d00d3250c1100157b943e90',
     'thumbnail_maker': 'f919eacc5465c5fdfbe1498972a28dde01939db192b391a9abb52163ed51e3e8',
 }
 _FEATURE_SOURCES = None

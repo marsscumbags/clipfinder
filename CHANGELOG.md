@@ -1,5 +1,11 @@
 # ClipFinder Changelog
 
+## v1.5.0.1 — December 28, 2026
+
+- Correct caption words and phrases locally with a match count, single-line or edit-wide replacement, direct editing and undo.
+- Review captions before export in TikTok, square and unbranded videos. Both layouts share the corrections.
+- Re-export corrected captions without another transcription. Preserve manual TikTok focus and still choices for unchanged edits.
+
 ## v1.5.0.0 — December 2026
 
 ### From a download to a finished edit

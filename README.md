@@ -6,11 +6,11 @@
 
 **Turn a stream into a set of clips, captions and social posts on Windows.**
 
-[![Version](https://img.shields.io/badge/version-1.5.0.0-orange)](https://github.com/marsscumbags/clipfinder/releases)
+[![Version](https://img.shields.io/badge/version-1.5.0.1-orange)](https://github.com/marsscumbags/clipfinder/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](https://github.com/marsscumbags/clipfinder/releases)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-[Download the latest Windows installer](https://github.com/marsscumbags/clipfinder/releases/latest) · [First launch](#first-launch) · [What's new](RELEASE_NOTES_v1.5.0.0.md) · [Report a bug](https://github.com/marsscumbags/clipfinder/issues)
+[Download the latest Windows installer](https://github.com/marsscumbags/clipfinder/releases/latest) · [First launch](#first-launch) · [What's new](RELEASE_NOTES_v1.5.0.1.md) · [Report a bug](https://github.com/marsscumbags/clipfinder/issues)
 
 </div>
 
@@ -69,6 +69,21 @@ For Kick clips, ClipFinder attempts to match the channel with a banner. Add a PN
 | TikTok · Auto switch | 1080 × 1920 | Switches between stacked and IRL layouts as the scene changes |
 
 **Preview before export** opens a 15 fps preview. On IRL footage, click a person in the source to hold focus until the next change or cut. Right-click to pick and frame a still. Reset focus or restore the still if needed. **Export now** approves the edit. Leave preview off for unattended exports.
+
+## Fix captions
+
+When Whisper gets a name wrong, fix it once and check the match count before applying it. Corrections run locally and use no API credits.
+
+![Fix captions showing two matches for a misspelled name, the selected line and the Undo button](assets/screenshots/fix-captions.png)
+
+1. **Open the editor.** For TikTok or both layouts, turn on **Preview before export** and click **Fix captions** in the preview. For square-only or plain exports with captions enabled, check **Review captions before export**.
+2. **Describe one correction.** Try “It’s Claude, not Claddede”, “replace Ice Poseidon with Ice” or “remove um”. Matching ignores capitalization and looks for whole words or phrases.
+3. **Choose the scope.** Leave **All lines in this edit** checked to fix every match, or uncheck it and select a line. Click **Apply fix**. To rewrite a line yourself, select it, edit the text below the list and click **Update line**. Use **Undo** to reverse a change.
+4. **Review and export.** In TikTok preview, click **Save captions** to see the correction, then **Export now**. When you export both formats, both videos use the edited captions.
+
+Already exported? In the same Story Edit session, choose **Fix captions → Save captions → Export changes**. ClipFinder reuses the transcript and keeps your focus and still choices if the cuts, still time, layout and panel remain unchanged. The new export leaves the previous file intact.
+
+Caption edits affect on-screen text. They do not rewrite social posts or change the original audio.
 
 ## Write posts and make thumbnails
 

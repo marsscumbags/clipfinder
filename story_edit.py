@@ -439,6 +439,248 @@ def probe(ff,source,check):
     return float(info['format']['duration'])
 
 
+def caption_rule(prompt):
+    """Parse a literal correction. Never run the input as a regex or a command."""
+    p=clean(prompt).replace('’',"'").rstrip(' .!?')
+    p=re.sub(r'^(?:(?:please|can you|could you)\s+)+','',p,flags=re.I)
+    def phrase(value):
+        return value.strip(' ,“”"‘’\'')
+    for pattern,reverse in [
+            (r"(?:it'?s|it is|that'?s|it should be|the name is)\s+(.+?)\s*,?\s+not\s+(.+)",True),
+            (r"(?:it says|you wrote|the captions? say)\s+(.+?)\s*,?\s+(?:but )?(?:it )?should (?:say|be)\s+(.+)",False),
+        (r'(?:replace|change|correct|fix|rename)\s+(.+?)\s+(?:with|to|into)\s+(.+)',False),
+            (r'(.+?)\s+(?:should be|is supposed to be)\s+(.+)',False),
+            (r'(.+?)\s*(?:->|→|=>)\s*(.+)',False),
+            (r'(.+?)\s*,?\s+not\s+(.+)',True)]:
+        match=re.fullmatch(pattern,p,re.I)
+        if match:
+            a,b=map(phrase,match.groups())
+            if a and b: return (b,a) if reverse else (a,b)
+    match=re.fullmatch(r'(?:delete|remove)\s+(.+)',p,re.I)
+    if match and phrase(match[1]): return phrase(match[1]),''
+    raise ValueError('Try “It’s Claude, not Claddede” or “replace old name with new name”.')
+
+
+def corrected_segment(segment,text):
+    """Keep exact word times where possible. Only retime a changed span."""
+    from difflib import SequenceMatcher
+    out=dict(segment,text=clean(text))
+    old=segment.get('words') or []
+    parts=out['text'].split()
+    if not old or not parts:
+        out.pop('words',None)
+        return out
+    if len(old)==len(parts):
+        out['words']=[dict(w,word=p) for w,p in zip(old,parts)]
+        return out
+    matcher=SequenceMatcher(None,[clean(w['word']).casefold() for w in old],
+                            [p.casefold() for p in parts],autojunk=False)
+    timed=[]
+    for kind,i,j,a,b in matcher.get_opcodes():
+        if kind=='equal':
+            timed.extend(dict(w,word=p) for w,p in zip(old[i:j],parts[a:b]))
+        elif a!=b:
+            start=old[i]['start'] if i<j else (old[i-1]['end'] if i else segment['start'])
+            end=old[j-1]['end'] if i<j else (old[j]['start'] if j<len(old) else segment['end'])
+            if end-start<.04*(b-a):
+                # Insertions without a gap share a neighboring word's time.
+                if timed:
+                    start=(timed[-1]['start']+timed[-1]['end'])/2
+                    timed[-1]['end']=start
+                elif j<len(old):
+                    end=(old[j]['start']+old[j]['end'])/2
+                    old=[dict(w) for w in old]
+                    old[j]['start']=end
+            step=max(0,end-start)/(b-a)
+            timed.extend(dict(word=p,start=start+k*step,end=start+(k+1)*step)
+                         for k,p in enumerate(parts[a:b]))
+    out['words']=timed
+    return out
+
+
+class CaptionEditor:
+    """Edit a private draft. Applying it leaves the Whisper cache unchanged."""
+    def __init__(self,parent,segs,cuts,clock,accept,action='Save captions'):
+        self.parent,self.accept=parent,accept
+        self.segs=list(segs)
+        self.rows=[i for i,s in enumerate(segs) if any(s['start']<b and s['end']>a for a,b in cuts)]
+        if not self.rows: raise ValueError('No transcribed speech in these cuts.')
+        self.index=min(self.rows,key=lambda i:max(0,segs[i]['start']-clock,clock-segs[i]['end']))
+        self.history=[]
+        w=self.win=tk.Toplevel(parent)
+        w.title('Fix captions')
+        w.transient(parent)
+        bg,field,fg,accent='#111116','#222229','#eeeeef','#ff761a'
+        w.configure(bg=bg,padx=16,pady=12)
+        w.geometry(f"700x{min(560,w.winfo_screenheight()-110)}")
+        w.minsize(510,400)
+        def row():
+            f=tk.Frame(w,bg=bg)
+            f.pack(fill='x',pady=4)
+            return f
+        def label(text):
+            tk.Label(w,text=text,anchor='w',bg=bg,fg=fg,font=('Segoe UI',10,'bold')).pack(fill='x')
+        def button(f,text,fn,hot=False):
+            b=tk.Button(f,text=text,command=fn,bg=accent if hot else field,fg='black' if hot else fg,
+                        font=('Segoe UI',9,'bold'),relief='flat',cursor='hand2',padx=10,pady=4)
+            b.pack(side='left',padx=(0,6))
+            return b
+        def entry(f,var):
+            e=tk.Entry(f,textvariable=var,bg=field,fg=fg,insertbackground=fg,
+                       font=('Segoe UI',11),relief='flat')
+            e.pack(side='left',fill='x',expand=True,ipady=6,padx=(0,6))
+            return e
+        self.prompt=tk.StringVar(w)
+        self.line=tk.StringVar(w)
+        self.every=tk.BooleanVar(w,True)
+        label('What should the captions say?')
+        tk.Label(w,text='Try “It’s Claude, not Claddede”, “replace Ice Poseidon with Ice” or “remove um”.',
+                 bg=bg,fg='#bcbcc6',anchor='w').pack(fill='x')
+        f=row()
+        self.input=entry(f,self.prompt)
+        button(f,'Apply fix',self.apply,True)
+        self.input.bind('<Return>',lambda _:self.apply())
+        f=row()
+        tk.Checkbutton(f,text='All lines in this edit',variable=self.every,bg=bg,fg=fg,
+                       selectcolor=field,activebackground=bg,activeforeground=fg).pack(side='left')
+        self.message=tk.Label(f,bg=bg,fg=accent,anchor='w')
+        self.message.pack(side='left',fill='x',expand=True)
+        label('Select a line to type a correction directly')
+        f=tk.Frame(w,bg=bg)
+        f.pack(fill='both',expand=True,pady=5)
+        self.list=tk.Listbox(f,exportselection=False,activestyle='none',bg=field,fg=fg,bd=0,
+            selectbackground='#85411f',selectforeground='white',font=('Segoe UI',10))
+        scroll=ttk.Scrollbar(f,command=self.list.yview)
+        self.list.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right',fill='y')
+        self.list.pack(fill='both',expand=True)
+        self.list.bind('<<ListboxSelect>>',self.select)
+        f=row()
+        self.direct=entry(f,self.line)
+        button(f,'Update line',self.update_line)
+        self.direct.bind('<Return>',lambda _:self.update_line())
+        f=row()
+        button(f,action,self.save,True)
+        button(f,'Undo',self.undo)
+        button(f,'Cancel',self.close)
+        w.bind('<Escape>',lambda _:self.close())
+        w.protocol('WM_DELETE_WINDOW',self.close)
+        self.prompt.trace_add('write',self.matches)
+        self.every.trace_add('write',self.matches)
+        self.refresh()
+        w.grab_set()
+        w.update_idletasks()
+        w.geometry(f'+{max(0,(w.winfo_screenwidth()-w.winfo_width())//2)}+{max(0,(w.winfo_screenheight()-w.winfo_height())//2-24)}')
+        self.input.focus_set()
+
+    def refresh(self):
+        self.list.delete(0,'end')
+        for i in self.rows:
+            s=self.segs[i]
+            self.list.insert('end',f"{s['start']:7.2f}s     "+(clean(s['text']) or '[hidden]'))
+        n=self.rows.index(self.index)
+        self.list.selection_set(n)
+        self.list.see(n)
+        self.line.set(clean(self.segs[self.index]['text']))
+        self.matches()
+
+    def select(self,event):
+        chosen=self.list.curselection()
+        if chosen and self.rows[chosen[0]]!=self.index:
+            target=self.rows[chosen[0]]
+            self.update_line()
+            self.index=target
+            self.refresh()
+
+    def update_line(self):
+        current=self.segs[self.index]
+        if clean(self.line.get())!=clean(current['text']):
+            self.history.append({self.index:current})
+            self.segs[self.index]=corrected_segment(current,self.line.get())
+            self.refresh()
+            self.message.configure(text='Line updated')
+
+    def changes(self):
+        old,new=caption_rule(self.prompt.get())
+        pattern=re.compile(r'(?<!\w)'+re.escape(old)+r'(?!\w)',re.I)
+        changes={}
+        count=0
+        for i in (self.rows if self.every.get() else [self.index]):
+            text,n=pattern.subn(lambda _:new,clean(self.segs[i]['text']))
+            if n:
+                changes[i]=re.sub(r'\s+([.,!?])',r'\1',text)
+                count+=n
+        return changes,count,old,new
+
+    def matches(self,*_):
+        try:
+            _,n,old,new=self.changes()
+            note=f'{n} match{"es" if n!=1 else ""}   •   {old} → {new or "[remove]"}'
+        except ValueError:
+            note='Enter one correction at a time.' if self.prompt.get() else 'Local edits • no API calls'
+        self.message.configure(text=note)
+
+    def apply(self):
+        self.update_line()
+        try: changes,n,old,new=self.changes()
+        except ValueError as exc:
+            self.message.configure(text=str(exc))
+            return False
+        if not changes:
+            self.message.configure(text='No exact matches. Check the spelling or edit a line below.')
+            return False
+        self.history.append({i:self.segs[i] for i in changes})
+        for i,text in changes.items():
+            self.segs[i]=corrected_segment(self.segs[i],text)
+        self.index=next(iter(changes))
+        self.prompt.set('')
+        self.refresh()
+        self.message.configure(text=f'Updated {n} occurrence{"s" if n!=1 else ""}')
+        return True
+
+    def undo(self):
+        if self.history:
+            previous=self.history.pop()
+            for i,s in previous.items(): self.segs[i]=s
+            self.index=next(iter(previous))
+            self.refresh()
+            self.message.configure(text='Undone')
+
+    def save(self):
+        self.update_line()
+        if self.prompt.get().strip() and not self.apply(): return
+        self.accept(self.segs)
+        self.close()
+
+    def close(self):
+        self.win.destroy()
+        if isinstance(self.parent,tk.Toplevel) and self.parent.winfo_exists():
+            self.parent.grab_set()
+
+
+
+def review_captions(app,segments,cuts,check):
+    done=threading.Event()
+    results=[]
+    def open_dialog():
+        try:
+            dialog=CaptionEditor(app,segments,cuts,cuts[0][0],results.append,'Export now')
+            dialog.win.bind('<Destroy>',lambda e:done.set() if e.widget==dialog.win else None)
+            def poll():
+                if app._cancel_requested: dialog.close()
+                elif not done.is_set(): dialog.win.after(200,poll)
+            poll()
+        except Exception as exc:
+            results.append(exc)
+            done.set()
+    app.after(0,open_dialog)
+    done.wait()
+    check()
+    if not results: raise InterruptedError()
+    if isinstance(results[0],Exception): raise results[0]
+    return results[0]
+
+
 def captions(segs,cuts):
     """Translate word timings across jump cuts. Never carry captions across a gap."""
     offset=0
@@ -868,7 +1110,7 @@ def review_media(ff,source,cuts,tmp,check):
              '-map','[a]','-vn','-ac','1','-c:a','pcm_s16le',str(tmp/'review.wav')],check)
 
 
-def review_tiktok(app,ff,source,plan,segments,brand,logo,mood,panel,stacked,tmp,check):
+def review_tiktok(app,ff,source,plan,segments,brand,logo,mood,panel,stacked,tmp,check,caption_display=None):
     import cv2
     from PIL import Image
     review_media(ff,source,plan['cuts'],tmp,check)
@@ -889,7 +1131,7 @@ def review_tiktok(app,ff,source,plan,segments,brand,logo,mood,panel,stacked,tmp,
         win=None
         try:
             win=tk.Toplevel(app)
-            view=TikTokReview(win,tmp,plan,segments,still,panel,stacked)
+            view=TikTokReview(win,tmp,plan,segments,still,panel,stacked,caption_display)
             def finish(accept=False):
                 if done.is_set(): return
                 if accept: result.append(view.settings())
@@ -913,12 +1155,14 @@ def review_tiktok(app,ff,source,plan,segments,brand,logo,mood,panel,stacked,tmp,
     check()
     if not result: raise InterruptedError()
     if isinstance(result[0],Exception): raise result[0]
+    corrected=result[0].pop('corrected_segments')
     plan.update(result[0])
+    return corrected
 
 
 class TikTokReview:
     """UI thread only. Keep overrides separate until the user approves export."""
-    def __init__(self,win,tmp,plan,segments,still,panel,stacked):
+    def __init__(self,win,tmp,plan,segments,still,panel,stacked,caption_display=None):
         import cv2
         from PIL import Image
         self.win,self.tmp,self.plan=win,tmp,plan
@@ -927,7 +1171,9 @@ class TikTokReview:
         if self.last<0: raise ValueError('Could not read the TikTok preview.')
         self.art=Image.open(tmp/'art.png').convert('RGBA')
         self.stacked=stacked
-        self.cues=list(captions(segments,plan['cuts']))
+        self.segments=segments
+        self.caption_display=caption_display or (lambda lines:lines)
+        self.cues=list(captions(self.caption_display(segments),plan['cuts']))
         self.starts=[]
         total=0
         for a,b in plan['cuts']:
@@ -991,6 +1237,7 @@ class TikTokReview:
                        button(f,'Restore still',self.restore)]
         self.note=label()
         f=row()
+        button(f,'Fix captions',self.fix_captions)
         button(f,'Export now',lambda:self.finish(True),True)
         button(f,'Cancel edit',lambda:self.finish(False))
         win.bind('<Left>',lambda _:self.seek(self.index-1))
@@ -1000,8 +1247,19 @@ class TikTokReview:
         win.update_idletasks()
         win.geometry(f'+{max(0,(win.winfo_screenwidth()-win.winfo_width())//2)}+{max(0,(win.winfo_screenheight()-win.winfo_height())//2-22)}')
 
+    def fix_captions(self):
+        self.pause()
+        def apply(lines):
+            self.segments=lines
+            self.cues=list(captions(self.caption_display(lines),self.plan['cuts']))
+            self.show(self.index)
+        try:
+            self.caption_editor=CaptionEditor(self.win,self.segments,self.plan['cuts'],self.clock,apply)
+        except ValueError as exc:
+            messagebox.showinfo('Fix captions',str(exc),parent=self.win)
+
     def settings(self):
-        out={'focus_keys':self.keys}
+        out={'focus_keys':self.keys,'corrected_segments':self.segments}
         if self.still is not None:
             out.update(split_freeze=self.stamp,portrait=self.portrait,split_panel=self.panel)
         return out
@@ -1329,6 +1587,7 @@ class Editor:
     def __init__(self,app,parent,core):
         self.app,self.core=app,core
         self.result=None
+        self.last_framing=None
         self.cache=None
         self.last=None
         self.exports=[]
@@ -1544,7 +1803,7 @@ class Editor:
         label(f,'Still (sec)  ')
         entry(f,self.freeze,7)
         f=row(body)
-        self.adjust=button(f,'Edit captions',self.edit_captions)
+        self.adjust=button(f,'Fix captions',self.edit_captions)
         self.redo=button(f,'Export changes',lambda:self.start(True))
         self.adjust.config(state='disabled')
         self.redo.config(state='disabled')
@@ -1579,7 +1838,8 @@ class Editor:
             visible(square_box,kick)
             visible(split_box,kick)
             visible(live_box,split)
-            visible(review_box,split)
+            review_box.configure(text='Preview before export' if split else 'Review captions before export')
+            visible(review_box,kick or self.subtitles.get())
             visible(cam_button,split and self.view_mode.get()==GAME_VIEW)
             still=kick and not (kind==SPLIT and self.view_mode.get() in (STACK_VIEW,GAME_VIEW))
             for widget in brand_rows: visible(widget,kick and (widget!=panel_row or still),save_row_anchor)
@@ -1709,7 +1969,9 @@ class Editor:
         toggle(second,'Remove music',self.remove_music)
         toggle(second,'Censor',self.censor)
         def show(*_):
-            if self.kick.get() and self.format.get() in (SPLIT,BOTH):
+            split=self.kick.get() and self.format.get() in (SPLIT,BOTH)
+            ask.configure(text='Preview TikTok before export' if split else 'Review captions before export')
+            if self.kick.get() or self.subtitles.get():
                 ask.pack(side='left',padx=(0,10))
             else: ask.pack_forget()
             if not app.v_run_story.get():
@@ -1733,7 +1995,7 @@ class Editor:
             state='readonly' if self.kick.get() or self.smart.get() or self.descriptions.get() else 'disabled'
             engine.configure(values=[provider+' + Whisper',LOCAL],state=state)
             mood.configure(state=state)
-        for v in (app.v_run_story,self.kick,self.format,self.smart,self.descriptions,app.premium.label):
+        for v in (app.v_run_story,self.kick,self.format,self.smart,self.descriptions,self.subtitles,app.premium.label):
             v.trace_add('write',show)
         show()
 
@@ -2055,32 +2317,14 @@ class Editor:
             self.status.set('Post copy saved alongside the video.')
 
     def edit_captions(self):
-        segs=self.result[1]
-        win=tk.Toplevel(self.app)
-        win.title('Edit captions • one line per source segment')
-        win.geometry('760x550')
-        win.transient(self.app)
-        win.grab_set()
-        tk.Label(win,text='Keep one line per segment. Edit the text after each time.').pack(pady=6)
-        box=tk.Text(win,wrap='none',undo=True)
-        for s in segs:
-            box.insert('end',f"{s['start']:7.2f}  |  {clean(s['text'])}\n")
-        def apply():
-            lines=box.get('1.0','end-1c').rstrip('\n').splitlines()
-            if len(lines)!=len(segs) or any('|' not in x for x in lines):
-                return messagebox.showerror('Captions','Keep every time and separator.',parent=win)
-            for s,line in zip(segs,lines):
-                text=clean(line.split('|',1)[1])
-                if text!=clean(s['text']):
-                    s['text']=text
-                    if len(s.get('words',[]))==len(text.split()):
-                        for w,word in zip(s['words'],text.split()): w['word']=word
-                    else:
-                        s.pop('words',None)
-            win.destroy()
-            self.status.set('Captions changed. Select Export changes to render.')
-        tk.Button(win,text='Apply changes',command=apply).pack(side='bottom',pady=5)
-        box.pack(fill='both',expand=True)
+        token,segs,length=self.result
+        def apply(lines):
+            self.result=(token,lines,length)
+            self.status.set('Captions saved. Choose Export changes to create a corrected video.')
+        try:
+            self.caption_editor=CaptionEditor(self.app,segs,[(0,length)],0,apply)
+        except ValueError as exc:
+            messagebox.showinfo('Fix captions',str(exc),parent=self.app)
 
 
     def _report(self,text,stage,pct,log=True):
@@ -2132,6 +2376,7 @@ class Editor:
             kind=self.format.get() if kick else None
             variants=(SQUARE,SPLIT) if kind==BOTH else (kind,)
             preview_requested=SPLIT in variants and self.review.get()
+            check_text=SPLIT not in variants and self.review.get() and (kick or self.subtitles.get())
             view_mode=self.view_mode.get()
             cam_crop=self.cam_crop
             with_posts=kick or self.descriptions.get()
@@ -2187,6 +2432,10 @@ class Editor:
                     raise ValueError('Use the main export button to generate new captions or posts.')
                 manual=validate(dict(cuts=[r.split('-') for r in self.cuts.get().split(',')],
                     freeze=self.freeze.get(),title=self.title.get(),posts=self.posts.copy()),duration,with_posts,not smart)
+                if self.last_framing and SPLIT in variants:
+                    signature,framing=self.last_framing
+                    if signature==(self.cuts.get(),self.freeze.get(),view_mode,panel):
+                        manual.update(framing)
             elif mode!=LOCAL and not engine and not key:
                 raise ValueError('Add a Gemini key in Settings or choose Whisper only.')
             self.save()
@@ -2235,6 +2484,10 @@ class Editor:
                 self.title.set(plan['title'])
                 self.freeze.set(f"{plan['freeze']:.3f}")
                 self.cuts.set(', '.join(f'{a:g}-{b:g}' for a,b in plan['cuts']))
+                self.last_framing=None
+                if SPLIT in variants and 'focus_keys' in plan:
+                    framing={k:plan[k] for k in ('focus_keys','split_panel','split_freeze','portrait') if k in plan}
+                    self.last_framing=((self.cuts.get(),self.freeze.get(),view_mode,panel),framing)
                 self.posts=plan['posts'].copy()
                 self.post.delete('1.0','end')
                 self.post.insert('1.0',self.posts.get(self.current,''))
@@ -2350,7 +2603,7 @@ class Editor:
                     check()
                     if not two_views and panel and not Path(panel).is_file():
                         raise ValueError('Choose an existing panel image or use video still.')
-                    if not two_views and not plan.get('webcam'):
+                    if not two_views and not plan.get('webcam') and 'focus_keys' not in plan:
                         status('TikTok • following faces and checking stills…',3,69)
                         try:
                             self.core._ensure_pkgs_on_path()
@@ -2373,24 +2626,32 @@ class Editor:
                 stem=f"{brand.stem if kick else Path(source).stem[:80]} - Story - {datetime.now():%Y%m%d-%H%M%S-%f}"
                 exports=[out/(stem+(f' - {variant}' if variant else '')+'.mp4') for variant in variants]
                 plan['uncut']=not smart and not redo
+                if check_text and any(s['start']<b and s['end']>a for s in segments for a,b in plan['cuts']):
+                    status('Review captions before export…',4,71)
+                    segments=review_captions(app,segments,plan['cuts'],check)
                 hits=[]
-                display=segments
+                original_hits=[]
                 if censor:
                     raw_segments=self.cache[1] if self.cache and self.cache[0]==token else segments
-                    hits=app._censor_hits(raw_segments,words)
-                    display=masked_segments(segments,hits)
+                    original_hits=app._censor_hits(raw_segments,words)
+                    hits=original_hits
                     plan['title']=mask_words(plan['title'],hits)
                     plan['posts']={k:mask_words(v,hits) for k,v in plan['posts'].items()}
                     hits=map_hits(hits,plan['cuts'])
                     status(f'Censor • {len(hits)} matches in the exported ranges',4,72)
+                def caption_display(lines):
+                    if not censor: return lines
+                    return masked_segments(lines,original_hits+app._censor_hits(lines,words))
                 with tempfile.TemporaryDirectory(dir=out,prefix='story-audio-') as tmp:
                     if preview_requested:
                         status('Preparing TikTok preview • review before exporting…',4,72)
                         self.core._ensure_pkgs_on_path()
-                        review_tiktok(app,ff,media,plan,display,brand,logo,mood,panel,two_views,Path(tmp),check)
+                        segments=review_tiktok(app,ff,media,plan,segments,brand,logo,mood,plan.get("split_panel",panel),two_views,
+                                               Path(tmp),check,caption_display)
                         if SQUARE not in variants and 'split_freeze' in plan:
                             plan['freeze']=plan['split_freeze']
                         check()
+                    display=caption_display(segments)
                     renders=[]
                     for index,variant in enumerate(variants):
                         check()
