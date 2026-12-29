@@ -6,7 +6,7 @@ When running as EXE: the app launches immediately.
 Use Settings → Update Modules to install AI/transcription packages.
 """
 
-APP_VERSION = "1.5.0.1"
+APP_VERSION = "1.5.0.2"
 
 import subprocess
 import sys
@@ -2312,7 +2312,7 @@ EDITOR_ENABLED = False
 # modules before showing any window, including on a single-file rollback.
 _FEATURE_HASHES = {
     'premium_ai': '5e41a87669ae6e183c924fa07689c54a8e665205c37d55c4ece4e4178c610d71',
-    'story_edit': 'fea4c46b55048dd126a9497b8f8c74eb3eeee6335d00d3250c1100157b943e90',
+    'story_edit': '8cab8b7497272a3849707ad9f084664e7bc90eec3ba22140f8af8084705da8f6',
     'thumbnail_maker': 'f919eacc5465c5fdfbe1498972a28dde01939db192b391a9abb52163ed51e3e8',
 }
 _FEATURE_SOURCES = None
@@ -5249,7 +5249,8 @@ def ps_build_prompt(transcript, platforms, angle='', people='', handles=None, se
     `event_rules` is the user's editable EVENT & CREATOR RULES block (may be empty)."""
     plat_names = [PS_SECTION_NAME[k] for k, *_ in PS_PLATFORMS if k in platforms]
     er = (event_rules or '').strip()
-    sysm = PS_BRIEF + ('\nEVENT & CREATOR RULES (from the user, follow exactly; these are rules 16-20, 27 and 30):\n' + er + '\n' if er else '') \
+    from story_edit import CLIP_VOICE
+    sysm = PS_BRIEF + CLIP_VOICE + ('\nEVENT & CREATOR RULES (from the user, follow exactly; these are rules 16-20, 27 and 30):\n' + er + '\n' if er else '') \
         + '\nWrite full platform-specific descriptions with factual context and a payoff. Keep the overlay to 3-7 words. Start TikTok and Instagram CAPTION fields with their own ALL CAPS headline, then a blank line, a specific short paragraph and 3-5 hashtags. Write the YouTube title in title case under 100 characters and end the description with 2-3 hashtags. Examples are style references only. Use the exact field headings below for the app.\n' + PS_OUTPUT_CONTRACT
     parts = ['CLIP TRANSCRIPT / DESCRIPTION (stay grounded in this, do not invent anything):',
              ps_clean_transcript(transcript, transcript_limit) or '(none - work only from the notes below)', '']

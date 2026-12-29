@@ -1,5 +1,12 @@
 # ClipFinder Changelog
 
+## v1.5.0.2 — December 28, 2026
+
+- **Auto reaction + game stills** pairs a face close-up with the action that prompted it. Choose square, TikTok or both in Story Edit or Downloader. Frame selection runs locally.
+- **Review captions before export** is now separate from TikTok preview and off by default. You can still open **Fix captions** manually.
+- Windows exports support color emoji in captions, handles and headlines. Short headlines can include a mood emoji.
+- Story Edit and Post Studio use more specific quotes and reactions in drafts for TikTok, Instagram, YouTube Shorts and X.
+
 ## v1.5.0.1 — December 28, 2026
 
 - Correct caption words and phrases locally with a match count, single-line or edit-wide replacement, direct editing and undo.

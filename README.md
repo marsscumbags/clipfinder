@@ -6,11 +6,11 @@
 
 **Turn a stream into a set of clips, captions and social posts on Windows.**
 
-[![Version](https://img.shields.io/badge/version-1.5.0.1-orange)](https://github.com/marsscumbags/clipfinder/releases)
+[![Version](https://img.shields.io/badge/version-1.5.0.2-orange)](https://github.com/marsscumbags/clipfinder/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](https://github.com/marsscumbags/clipfinder/releases)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-[Download the latest Windows installer](https://github.com/marsscumbags/clipfinder/releases/latest) · [First launch](#first-launch) · [What's new](RELEASE_NOTES_v1.5.0.1.md) · [Report a bug](https://github.com/marsscumbags/clipfinder/issues)
+[Download the latest Windows installer](https://github.com/marsscumbags/clipfinder/releases/latest) · [First launch](#first-launch) · [What's new](RELEASE_NOTES_v1.5.0.2.md) · [Report a bug](https://github.com/marsscumbags/clipfinder/issues)
 
 </div>
 
@@ -19,6 +19,21 @@
 Have a long VOD? **Clip Finder** uses the transcript to suggest highlights. Already know which moment you want? Go straight to **Story Edit**. Arrange clips, follow a speaker, choose a still and export both a square and a vertical edit from the same cuts.
 
 ![Story Edit showing two clips in playback order, a matching streamer banner and both export sizes](assets/screenshots/story-edit.png)
+
+## Auto reaction and game stills
+
+Turn on **Clipping mode → Auto reaction + game stills** in Story Edit or Downloader. The video plays above the banner. Below it, ClipFinder pairs a close-up of the streamer with a frame from the action just before the reaction.
+
+<p align="center">
+  <img src="assets/screenshots/reaction-square.jpg" width="49%" alt="Square export with a close-up of the bowler beside the scoreboard">
+  <img src="assets/screenshots/reaction-vertical.jpg" width="27.55%" alt="TikTok export with the bowler above the scoreboard">
+</p>
+
+*The same bowling clip in both formats, using a simulated webcam inset.*
+
+- **Instagram square** places the reaction on the left and the action on the right. **TikTok split** stacks the reaction above the action. Select both for two exports.
+- **Webcam area** lets you draw the camera box if automatic detection misses it. ClipFinder looks for a sharp, well-lit face and limits enlargement to 5×. A tiny webcam can still look soft. If no usable pair is found, the regular still takes its place.
+- To keep both views moving, turn off **Auto reaction + game stills** and choose **Gameplay Mode** for TikTok.
 
 ## First launch
 
@@ -68,7 +83,7 @@ For Kick clips, ClipFinder attempts to match the channel with a banner. Add a PN
 | TikTok · Gameplay | 1080 × 1920 | Webcam above the full game with a banner between them |
 | TikTok · Auto switch | 1080 × 1920 | Switches between stacked and IRL layouts as the scene changes |
 
-**Preview before export** opens a 15 fps preview. On IRL footage, click a person in the source to hold focus until the next change or cut. Right-click to pick and frame a still. Reset focus or restore the still if needed. **Export now** approves the edit. Leave preview off for unattended exports.
+**Preview before export** opens a 15 fps preview. On IRL footage, click a person in the source to hold focus until the next change or cut. Right-click to pick and frame a still. Reset focus or restore the still if needed. **Export now** approves the edit. Leave both preview and caption review off for unattended exports.
 
 ## Fix captions
 
@@ -76,7 +91,7 @@ When Whisper gets a name wrong, fix it once and check the match count before app
 
 ![Fix captions showing two matches for a misspelled name, the selected line and the Undo button](assets/screenshots/fix-captions.png)
 
-1. **Open the editor.** For TikTok or both layouts, turn on **Preview before export** and click **Fix captions** in the preview. For square-only or plain exports with captions enabled, check **Review captions before export**.
+1. **Open the editor.** Check **Review captions before export** in Story Edit or Downloader to pause for corrections. It starts off. If you also enable TikTok preview, captions come first. You can still click **Fix captions** manually in the preview.
 2. **Describe one correction.** Try “It’s Claude, not Claddede”, “replace Ice Poseidon with Ice” or “remove um”. Matching ignores capitalization and looks for whole words or phrases.
 3. **Choose the scope.** Leave **All lines in this edit** checked to fix every match, or uncheck it and select a line. Click **Apply fix**. To rewrite a line yourself, select it, edit the text below the list and click **Update line**. Use **Undo** to reverse a change.
 4. **Review and export.** In TikTok preview, click **Save captions** to see the correction, then **Export now**. When you export both formats, both videos use the edited captions.
@@ -87,7 +102,7 @@ Caption edits affect on-screen text. They do not rewrite social posts or change 
 
 ## Write posts and make thumbnails
 
-**Post Studio** turns a transcript or a description into editable drafts for TikTok, Instagram, YouTube Shorts and X. Use its **Transcript** tab to transcribe a video, then check names and quotes before copying your drafts. The screenshot shows example copy.
+**Post Studio** turns a transcript or a description into editable drafts for TikTok, Instagram, YouTube Shorts and X. Use its **Transcript** tab to transcribe a video, then check names and quotes before copying your drafts. Story Edit and Post Studio now use the setup, quotes and reaction to tailor each platform’s draft. Story Edit keeps the on-video headline short and adds a mood emoji. Windows exports support color emoji in captions, handles and headlines.
 
 ![Post Studio with a sample bowling clip and editable social drafts](assets/screenshots/post-studio.png)
 
